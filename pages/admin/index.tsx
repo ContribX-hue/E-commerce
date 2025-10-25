@@ -3,6 +3,7 @@ import { Product, ProductFormData } from '@/lib/types';
 import { fetchProducts, addProduct, updateProduct, deleteProduct } from '@/lib/firebase';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import toast from 'react-hot-toast';
 
 export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -30,7 +31,7 @@ export default function AdminPage() {
       setProducts(fetchedProducts);
     } catch (error) {
       console.error('Error loading products:', error);
-      // You might want to show an error message to the user
+      toast.error('Error loading products');
     } finally {
       setLoading(false);
     }
@@ -60,32 +61,34 @@ export default function AdminPage() {
     setEditingProduct(null);
   };
 
-  // Update handleSubmit to use Firestore
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    const action = editingProduct ? 'Updating' : 'Adding';
+    const toastId = toast.loading(`${action} product...`);
 
     try {
       let success = false;
+      let productName = formData.name;
+
       if (editingProduct) {
-        // Update existing product in Firestore
         success = await updateProduct(editingProduct.id, formData);
+        productName = editingProduct.name;
       } else {
-        // Add new product to Firestore
         const newProductId = await addProduct(formData);
         success = !!newProductId;
       }
 
       if (success) {
+        toast.success(`Product "${productName}" ${editingProduct ? 'updated' : 'added'} successfully!`, { id: toastId });
         resetForm();
-        await loadProducts(); // Reload products from Firestore
+        await loadProducts();
       } else {
-        console.error("Failed to save product");
-        // You might want to show an error message to the user
+        throw new Error(`Failed to ${editingProduct ? 'update' : 'add'} product.`);
       }
-    } catch (error) {
-      console.error('Error saving product:', error);
-      // Handle error (e.g., show a toast notification)
+    } catch (error: any) {
+      console.error(`Error ${action.toLowerCase()} product:`, error);
+      toast.error(`Error: ${error.message || 'Could not save product.'}`, { id: toastId });
     } finally {
       setLoading(false);
     }
@@ -104,20 +107,22 @@ export default function AdminPage() {
     setIsAddingProduct(true);
   };
 
-  // Update handleDelete to use Firestore
-  const handleDelete = async (productId: string) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
+  const handleDelete = async (productId: string, productName: string) => {
+    if (window.confirm(`Are you sure you want to delete "${productName}"?`)) {
       setLoading(true);
+      const toastId = toast.loading(`Deleting "${productName}"...`);
+
       try {
         const success = await deleteProduct(productId);
         if (success) {
-          await loadProducts(); // Reload products from Firestore
+          toast.success(`"${productName}" deleted successfully!`, { id: toastId });
+          await loadProducts();
         } else {
-          console.error("Failed to delete product");
-          // You might want to show an error message to the user
+          throw new Error("Failed to delete product.");
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Error deleting product:', error);
+        toast.error(`Error: ${error.message || 'Could not delete product.'}`, { id: toastId });
       } finally {
         setLoading(false);
       }
@@ -230,14 +235,10 @@ export default function AdminPage() {
         </div>
         
         <div className="overflow-x-auto">
-          {loading ? (
-            <div className="p-6 text-center text-gray-500">
-              Loading products...
-            </div>
+          {loading && products.length === 0 ? (
+            <div className="p-6 text-center text-gray-500">Loading products...</div>
           ) : products.length === 0 ? (
-            <div className="p-6 text-center text-gray-500">
-              No products found. Add your first product above.
-            </div>
+            <div className="p-6 text-center text-gray-500">No products found. Add your first product above.</div>
           ) : (
             <table className="w-full">
               <thead className="bg-gray-50">
@@ -306,7 +307,7 @@ export default function AdminPage() {
                       <Button
                         size="sm"
                         variant="danger"
-                        onClick={() => handleDelete(product.id)}
+                        onClick={() => handleDelete(product.id, product.name)}
                         disabled={loading}
                       >
                         Delete

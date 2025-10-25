@@ -1,4 +1,3 @@
-// pages/product/[id].tsx
 import React from 'react';
 import { GetServerSideProps } from 'next';
 import Image from 'next/image';
@@ -8,6 +7,7 @@ import { fetchProductById, fetchRelatedProducts } from '@/lib/firebase';
 import { useCart } from '@/context/CartContext';
 import Button from '@/components/ui/Button';
 import ProductGrid from '@/components/product/ProductGrid';
+import toast from 'react-hot-toast';
 
 interface ProductPageProps {
   product: Product | null;
@@ -32,8 +32,9 @@ export default function ProductPage({ product, relatedProducts }: ProductPagePro
   }
 
   const handleAddToCart = () => {
+    if (!product) return;
     addItem(product);
-    console.log(`${product.name} added to cart`);
+    toast.success(`${product.name} added to cart!`);
   };
 
   return (
@@ -82,9 +83,9 @@ export default function ProductPage({ product, relatedProducts }: ProductPagePro
               src={product.image}
               alt={product.name}
               fill
-              sizes="100vw"   // <<< Added
+              sizes="100vw"
               className="object-cover"
-              priority        // <<< Confirmed
+              priority
             />
             {!product.inStock && (
               <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
