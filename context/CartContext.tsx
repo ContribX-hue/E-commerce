@@ -1,6 +1,7 @@
+// context/CartContext.tsx
 'use client';
 
-import React, { createContext, useContext, useReducer, ReactNode } from 'react';
+import React, { createContext, useContext, useReducer, ReactNode, useEffect, useRef } from 'react';
 import { CartItem, Product } from '@/lib/types';
 
 // Cart state type
@@ -25,11 +26,28 @@ interface CartContextType extends CartState {
   clearCart: () => void;
 }
 
-// Initial state
-const initialState: CartState = {
-  items: [],
-  total: 0,
-  itemCount: 0,
+// Function to load state from localStorage safely
+const loadState = (): CartState => {
+  // Check if we're in a browser environment
+  if (typeof window === 'undefined') {
+    return { items: [], total: 0, itemCount: 0 };
+  }
+
+  try {
+    const serializedState = localStorage.getItem('cartState');
+    if (serializedState === null) {
+      // No state saved, return initial
+      return { items: [], total: 0, itemCount: 0 };
+    }
+    const loadedState: CartState = JSON.parse(serializedState);
+    // Recalculate total and itemCount based on loaded items for consistency
+    const total = loadedState.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const itemCount = loadedState.items.reduce((sum, item) => sum + item.quantity, 0);
+    return { ...loadedState, total, itemCount };
+  } catch (err) {
+    console.error("Could not load cart state from localStorage", err);
+    return { items: [], total: 0, itemCount: 0 }; // Return initial on error
+  }
 };
 
 // Cart reducer
@@ -83,7 +101,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
     }
     
     case 'CLEAR_CART': {
-      return initialState;
+      return { items: [], total: 0, itemCount: 0 };
     }
     
     default:
@@ -100,24 +118,57 @@ interface CartProviderProps {
 }
 
 export function CartProvider({ children }: CartProviderProps) {
-  const [state, dispatch] = useReducer(cartReducer, initialState);
-  
+  // Initialize state by calling loadState
+  // Use a function in useReducer initializer to ensure loadState runs only once
+  const [state, dispatch] = useReducer(cartReducer, undefined, loadState);
+  const isInitialMount = useRef(true); // Ref to track initial mount
+
+  // Effect to save state to localStorage whenever items change
+  useEffect(() => {
+    // Skip saving on the very first render cycle if state was just loaded
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+
+    // Check if we're in a browser environment
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    try {
+      const stateToSave = { items: state.items }; // Only save items
+      const serializedState = JSON.stringify(stateToSave);
+      localStorage.setItem('cartState', serializedState);
+    } catch (err) {
+      console.error("Could not save cart state to localStorage", err);
+    }
+  }, [state.items]); // Dependency array: run only when items change
+
   const addItem = (product: Product) => {
     dispatch({ type: 'ADD_ITEM', payload: product });
   };
-  
+
   const removeItem = (productId: string) => {
     dispatch({ type: 'REMOVE_ITEM', payload: productId });
   };
-  
+
   const updateQuantity = (productId: string, quantity: number) => {
     dispatch({ type: 'UPDATE_QUANTITY', payload: { id: productId, quantity } });
   };
-  
+
   const clearCart = () => {
     dispatch({ type: 'CLEAR_CART' });
+    // Also clear localStorage when clearing cart
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('cartState');
+      } catch (err) {
+        console.error("Could not clear cart state from localStorage", err);
+      }
+    }
   };
-  
+
   const value: CartContextType = {
     ...state,
     addItem,
@@ -125,7 +176,7 @@ export function CartProvider({ children }: CartProviderProps) {
     updateQuantity,
     clearCart,
   };
-  
+
   return (
     <CartContext.Provider value={value}>
       {children}
