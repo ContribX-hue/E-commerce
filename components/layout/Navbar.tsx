@@ -155,6 +155,18 @@ export default function Navbar() {
               Admin
             </Link>
 
+            {/* My Orders Link (for logged-in users) */}
+            {user && (
+              <Link
+                href="/orders"
+                className={`text-gray-700 hover:text-primary-600 transition-colors duration-200 font-medium ${
+                  router.pathname === '/orders' ? 'text-primary-600' : ''
+                }`}
+              >
+                My Orders
+              </Link>
+            )}
+
             {/* Auth Section */}
             {loading ? (
               <div className="flex items-center space-x-2">
@@ -199,15 +211,6 @@ export default function Navbar() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                       </svg>
                       Profile
-                    </Link>
-                    <Link
-                      href="/orders"
-                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                    >
-                      <svg className="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                      </svg>
-                      Orders
                     </Link>
                     <button
                       onClick={handleLogout}
@@ -292,6 +295,18 @@ export default function Navbar() {
               Admin
             </Link>
 
+            {/* My Orders Link in Mobile Menu (for logged-in users) */}
+            {user && (
+              <Link
+                href="/orders"
+                className={`block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors ${
+                  router.pathname === '/orders' ? 'bg-primary-50 text-primary-600' : ''
+                }`}
+              >
+                My Orders
+              </Link>
+            )}
+
             {loading ? (
               <div className="px-4 py-2 space-y-2">
                 <div className="h-8 bg-gray-200 rounded animate-pulse"></div>
@@ -308,12 +323,6 @@ export default function Navbar() {
                   className="block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
                 >
                   Profile
-                </Link>
-                <Link
-                  href="/orders"
-                  className="block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-                >
-                  Orders
                 </Link>
                 <button
                   onClick={handleLogout}

@@ -12,7 +12,8 @@ import {
   Timestamp,
   query,
   where,
-  limit
+  limit,
+  orderBy
 } from 'firebase/firestore';
 import { Product, Order, ProductFormData, CustomerInfo } from '@/lib/types';
 
@@ -132,7 +133,7 @@ export const fetchRelatedProducts = async (category: string, currentProductId: s
     const q = query(
       productsCollectionRef,
       where("category", "==", category),
-      limit(count + 1) // Fetch a bit more to ensure we can exclude the current one
+      limit(count + 1)
     );
     const querySnapshot = await getDocs(q);
 
@@ -143,8 +144,8 @@ export const fetchRelatedProducts = async (category: string, currentProductId: s
         createdAt: (doc.data().createdAt as Timestamp)?.toDate(),
         updatedAt: (doc.data().updatedAt as Timestamp)?.toDate(),
       }))
-      .filter(product => product.id !== currentProductId) // Exclude the current product
-      .slice(0, count) as Product[]; // Limit to the desired count
+      .filter(product => product.id !== currentProductId)
+      .slice(0, count) as Product[];
 
     return relatedProducts;
   } catch (error) {
@@ -155,18 +156,56 @@ export const fetchRelatedProducts = async (category: string, currentProductId: s
 
 // --- Order Functions ---
 
-// Add a new order
-export const addOrder = async (orderData: Omit<Order, 'id' | 'createdAt'>): Promise<string | null> => {
+// Fetch orders for a specific user ID, sorted by date
+export const fetchUserOrders = async (userId: string): Promise<Order[]> => {
+  if (!db) {
+    console.error("Firestore not initialized for fetchUserOrders");
+    return [];
+  }
   try {
-    // Make sure items are plain objects if they contain custom class instances
+    const userOrdersRef = collection(db, 'orders');
+    const q = query(
+      userOrdersRef,
+      where("customerInfo.userId", "==", userId),
+      orderBy("createdAt", "desc")
+    );
+
+    const querySnapshot = await getDocs(q);
+    const orders = querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+      createdAt: (doc.data().createdAt as Timestamp)?.toDate(),
+    })) as Order[];
+    return orders;
+  } catch (error) {
+    console.error("Error fetching user orders: ", error);
+    return [];
+  }
+};
+
+// Add a new order (updated to include userId)
+export const addOrder = async (orderData: Omit<Order, 'id' | 'createdAt'> & { userId: string | null }): Promise<string | null> => {
+  try {
+    // Make sure items are plain objects
     const sanitizedItems = orderData.items.map(item => ({ ...item }));
 
-    const docRef = await addDoc(ordersCollectionRef, {
-      ...orderData,
+    const dataToSave: any = {
       items: sanitizedItems,
+      customerInfo: {
+        ...orderData.customerInfo,
+        userId: orderData.userId
+      },
+      total: orderData.total,
+      status: orderData.status || 'confirmed',
       createdAt: Timestamp.now(),
-      status: 'confirmed',
-    });
+    };
+
+    // Include paymentIntentId if available
+    if (orderData.paymentIntentId) {
+      dataToSave.paymentIntentId = orderData.paymentIntentId;
+    }
+
+    const docRef = await addDoc(ordersCollectionRef, dataToSave);
     console.log("Order added with ID: ", docRef.id);
     return docRef.id;
   } catch (error) {
