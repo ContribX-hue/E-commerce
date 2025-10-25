@@ -1,32 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { GetStaticProps } from 'next';
 import { Product } from '@/lib/types';
-import { mockProducts } from '@/lib/firebase';
+import { fetchProducts } from '@/lib/firebase';
 import ProductGrid from '@/components/product/ProductGrid';
 
-interface HomeProps {
-  products: Product[];
-}
-
-export default function Home({ products }: HomeProps) {
+export default function Home() {
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>(products);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
+  // Fetch products on component mount
   useEffect(() => {
-    // Simulate loading delay
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 500);
-
-    return () => clearTimeout(timer);
+    const loadProducts = async () => {
+      setLoading(true);
+      try {
+        const fetchedProducts = await fetchProducts();
+        setProducts(fetchedProducts);
+        setFilteredProducts(fetchedProducts);
+      } catch (error) {
+        console.error('Error fetching products:', error);
+        // You might want to set some error state here for the UI
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProducts();
   }, []);
 
+  // Filtering logic
   useEffect(() => {
     let filtered = products;
 
-    // Filter by search term
     if (searchTerm) {
       filtered = filtered.filter(product =>
         product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -34,7 +39,6 @@ export default function Home({ products }: HomeProps) {
       );
     }
 
-    // Filter by category
     if (selectedCategory !== 'all') {
       filtered = filtered.filter(product => product.category === selectedCategory);
     }
@@ -42,6 +46,7 @@ export default function Home({ products }: HomeProps) {
     setFilteredProducts(filtered);
   }, [products, searchTerm, selectedCategory]);
 
+  // Calculate unique categories from fetched products
   const categories = ['all', ...Array.from(new Set(products.map(p => p.category)))];
 
   return (
@@ -97,14 +102,3 @@ export default function Home({ products }: HomeProps) {
     </div>
   );
 }
-
-export const getStaticProps: GetStaticProps = async () => {
-  // In a real app, you would fetch from Firebase here
-  // For now, we'll use mock data
-  return {
-    props: {
-      products: mockProducts,
-    },
-    revalidate: 60, // Revalidate every minute
-  };
-};

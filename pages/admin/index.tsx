@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Product, ProductFormData } from '@/lib/types';
-import { mockProducts } from '@/lib/firebase';
+import { fetchProducts, addProduct, updateProduct, deleteProduct } from '@/lib/firebase';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 
 export default function AdminPage() {
-  const [products, setProducts] = useState<Product[]>(mockProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState<ProductFormData>({
@@ -16,6 +17,24 @@ export default function AdminPage() {
     category: '',
     inStock: true,
   });
+
+  // Fetch products when component mounts
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  const loadProducts = async () => {
+    setLoading(true);
+    try {
+      const fetchedProducts = await fetchProducts();
+      setProducts(fetchedProducts);
+    } catch (error) {
+      console.error('Error loading products:', error);
+      // You might want to show an error message to the user
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleInputChange = (field: keyof ProductFormData) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const value = field === 'price' ? parseFloat(e.target.value) || 0 : 
@@ -41,28 +60,35 @@ export default function AdminPage() {
     setEditingProduct(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Update handleSubmit to use Firestore
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (editingProduct) {
-      // Update existing product
-      setProducts(prev => prev.map(p => 
-        p.id === editingProduct.id 
-          ? { ...editingProduct, ...formData, updatedAt: new Date() }
-          : p
-      ));
-    } else {
-      // Add new product
-      const newProduct: Product = {
-        ...formData,
-        id: Date.now().toString(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      setProducts(prev => [...prev, newProduct]);
+    setLoading(true);
+
+    try {
+      let success = false;
+      if (editingProduct) {
+        // Update existing product in Firestore
+        success = await updateProduct(editingProduct.id, formData);
+      } else {
+        // Add new product to Firestore
+        const newProductId = await addProduct(formData);
+        success = !!newProductId;
+      }
+
+      if (success) {
+        resetForm();
+        await loadProducts(); // Reload products from Firestore
+      } else {
+        console.error("Failed to save product");
+        // You might want to show an error message to the user
+      }
+    } catch (error) {
+      console.error('Error saving product:', error);
+      // Handle error (e.g., show a toast notification)
+    } finally {
+      setLoading(false);
     }
-    
-    resetForm();
   };
 
   const handleEdit = (product: Product) => {
@@ -78,9 +104,23 @@ export default function AdminPage() {
     setIsAddingProduct(true);
   };
 
-  const handleDelete = (productId: string) => {
+  // Update handleDelete to use Firestore
+  const handleDelete = async (productId: string) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
-      setProducts(prev => prev.filter(p => p.id !== productId));
+      setLoading(true);
+      try {
+        const success = await deleteProduct(productId);
+        if (success) {
+          await loadProducts(); // Reload products from Firestore
+        } else {
+          console.error("Failed to delete product");
+          // You might want to show an error message to the user
+        }
+      } catch (error) {
+        console.error('Error deleting product:', error);
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -90,7 +130,7 @@ export default function AdminPage() {
         <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
         <Button
           onClick={() => setIsAddingProduct(true)}
-          disabled={isAddingProduct}
+          disabled={isAddingProduct || loading}
         >
           Add New Product
         </Button>
@@ -172,10 +212,10 @@ export default function AdminPage() {
             </div>
             
             <div className="md:col-span-2 flex space-x-4">
-              <Button type="submit">
+              <Button type="submit" loading={loading}>
                 {editingProduct ? 'Update Product' : 'Add Product'}
               </Button>
-              <Button type="button" variant="secondary" onClick={resetForm}>
+              <Button type="button" variant="secondary" onClick={resetForm} disabled={loading}>
                 Cancel
               </Button>
             </div>
@@ -190,81 +230,93 @@ export default function AdminPage() {
         </div>
         
         <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Product
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Category
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Price
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Stock
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {products.map((product) => (
-                <tr key={product.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <img
-                        className="h-12 w-12 rounded-lg object-cover"
-                        src={product.image}
-                        alt={product.name}
-                      />
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900">
-                          {product.name}
-                        </div>
-                        <div className="text-sm text-gray-500 max-w-xs truncate">
-                          {product.description}
+          {loading ? (
+            <div className="p-6 text-center text-gray-500">
+              Loading products...
+            </div>
+          ) : products.length === 0 ? (
+            <div className="p-6 text-center text-gray-500">
+              No products found. Add your first product above.
+            </div>
+          ) : (
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Product
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Category
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Price
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Stock
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {products.map((product) => (
+                  <tr key={product.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <img
+                          className="h-12 w-12 rounded-lg object-cover"
+                          src={product.image}
+                          alt={product.name}
+                        />
+                        <div className="ml-4">
+                          <div className="text-sm font-medium text-gray-900">
+                            {product.name}
+                          </div>
+                          <div className="text-sm text-gray-500 max-w-xs truncate">
+                            {product.description}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {product.category}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    ${product.price.toFixed(2)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                      product.inStock 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      {product.inStock ? 'In Stock' : 'Out of Stock'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => handleEdit(product)}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={() => handleDelete(product.id)}
-                    >
-                      Delete
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {product.category}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      ${product.price.toFixed(2)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        product.inStock 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-red-100 text-red-800'
+                      }`}>
+                        {product.inStock ? 'In Stock' : 'Out of Stock'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => handleEdit(product)}
+                        disabled={loading}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => handleDelete(product.id)}
+                        disabled={loading}
+                      >
+                        Delete
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>

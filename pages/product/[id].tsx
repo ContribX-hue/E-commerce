@@ -1,14 +1,14 @@
 import React from 'react';
-import { GetStaticProps, GetStaticPaths } from 'next';
+import { GetServerSideProps } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Product } from '@/lib/types';
-import { mockProducts } from '@/lib/firebase';
+import { fetchProductById } from '@/lib/firebase';
 import { useCart } from '@/context/CartContext';
 import Button from '@/components/ui/Button';
 
 interface ProductPageProps {
-  product: Product;
+  product: Product | null;
 }
 
 export default function ProductPage({ product }: ProductPageProps) {
@@ -19,6 +19,7 @@ export default function ProductPage({ product }: ProductPageProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Product Not Found</h1>
+          <p className="text-gray-600 mb-8">The product you are looking for does not exist.</p>
           <Link href="/">
             <Button>Back to Home</Button>
           </Link>
@@ -29,6 +30,8 @@ export default function ProductPage({ product }: ProductPageProps) {
 
   const handleAddToCart = () => {
     addItem(product);
+    // Optionally add toast notification here
+    console.log(`${product.name} added to cart`);
   };
 
   return (
@@ -133,31 +136,42 @@ export default function ProductPage({ product }: ProductPageProps) {
   );
 }
 
-export const getStaticPaths: GetStaticPaths = async () => {
-  // Generate paths for all products
-  const paths = mockProducts.map((product) => ({
-    params: { id: product.id }
-  }));
+export const getServerSideProps: GetServerSideProps = async (context) => {
+  const { id } = context.params as { id: string };
 
-  return {
-    paths,
-    fallback: false, // Show 404 for unknown paths
-  };
-};
-
-export const getStaticProps: GetStaticProps = async ({ params }) => {
-  const product = mockProducts.find(p => p.id === params?.id);
-
-  if (!product) {
-    return {
-      notFound: true,
-    };
+  if (!id) {
+    return { notFound: true };
   }
 
-  return {
-    props: {
-      product,
-    },
-    revalidate: 60,
-  };
+  try {
+    const product = await fetchProductById(id);
+
+    if (!product) {
+      return { 
+        props: { 
+          product: null 
+        } 
+      };
+    }
+
+    // Convert Firestore timestamps to ISO strings for serialization
+    const serializableProduct = {
+      ...product,
+      createdAt: product.createdAt?.toISOString() || null,
+      updatedAt: product.updatedAt?.toISOString() || null,
+    };
+
+    return { 
+      props: { 
+        product: serializableProduct 
+      } 
+    };
+  } catch (error) {
+    console.error('Error fetching product:', error);
+    return { 
+      props: { 
+        product: null 
+      } 
+    };
+  }
 };

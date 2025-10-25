@@ -1,8 +1,21 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+// lib/firebase.ts
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  getDoc,
+  addDoc,
+  doc,
+  updateDoc,
+  deleteDoc,
+  Timestamp, // Import Timestamp
+  query,     // Import query
+  where      // Import where (if needed later for filtering)
+} from 'firebase/firestore';
+import { Product, Order, ProductFormData, CustomerInfo } from '@/lib/types'; // Assuming types.ts is correct
 
-// Your web app's Firebase configuration
+// Your web app's Firebase configuration (should be loaded securely in real apps)
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -12,73 +25,126 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Initialize Firebase
-let app;
-let db;
+// Initialize Firebase only if it hasn't been initialized yet
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+const db = getFirestore(app);
 
-if (typeof window !== 'undefined') {
-  // Only initialize on client side
-  app = initializeApp(firebaseConfig);
-  db = getFirestore(app);
-}
+// Collection references
+const productsCollectionRef = collection(db, 'products');
+const ordersCollectionRef = collection(db, 'orders');
 
-// Mock data for development/testing when Firebase is not configured
-export const mockProducts = [
-  {
-    id: '1',
-    name: 'Wireless Headphones',
-    description: 'Premium wireless headphones with noise cancellation and 30-hour battery life.',
-    price: 199.99,
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop',
-    category: 'Electronics',
-    inStock: true,
-  },
-  {
-    id: '2',
-    name: 'Smart Watch',
-    description: 'Advanced fitness tracking smartwatch with heart rate monitor and GPS.',
-    price: 299.99,
-    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&h=400&fit=crop',
-    category: 'Electronics',
-    inStock: true,
-  },
-  {
-    id: '3',
-    name: 'Coffee Maker',
-    description: 'Automatic drip coffee maker with programmable timer and thermal carafe.',
-    price: 89.99,
-    image: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=400&h=400&fit=crop',
-    category: 'Home & Kitchen',
-    inStock: true,
-  },
-  {
-    id: '4',
-    name: 'Running Shoes',
-    description: 'Lightweight running shoes with responsive cushioning and breathable mesh upper.',
-    price: 129.99,
-    image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=400&fit=crop',
-    category: 'Sports',
-    inStock: false,
-  },
-  {
-    id: '5',
-    name: 'Laptop Backpack',
-    description: 'Durable laptop backpack with multiple compartments and water-resistant material.',
-    price: 79.99,
-    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=400&fit=crop',
-    category: 'Accessories',
-    inStock: true,
-  },
-  {
-    id: '6',
-    name: 'Bluetooth Speaker',
-    description: 'Portable Bluetooth speaker with 360-degree sound and waterproof design.',
-    price: 149.99,
-    image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=400&h=400&fit=crop',
-    category: 'Electronics',
-    inStock: true,
-  },
-];
+// --- Product Functions ---
 
-export { db };
-export default app;
+// Fetch all products
+export const fetchProducts = async (): Promise<Product[]> => {
+  try {
+    const querySnapshot = await getDocs(productsCollectionRef);
+    const products = querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+      // Convert Timestamps back to Date objects if needed, or handle in component
+      createdAt: (doc.data().createdAt as Timestamp)?.toDate(),
+      updatedAt: (doc.data().updatedAt as Timestamp)?.toDate(),
+    })) as Product[];
+    return products;
+  } catch (error) {
+    console.error("Error fetching products: ", error);
+    return []; // Return empty array on error
+  }
+};
+
+// Fetch a single product by ID
+export const fetchProductById = async (id: string): Promise<Product | null> => {
+  try {
+    const docRef = doc(db, 'products', id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      return {
+        id: docSnap.id,
+        ...docSnap.data(),
+        // Convert Timestamps back to Date objects if needed
+        createdAt: (docSnap.data().createdAt as Timestamp)?.toDate(),
+        updatedAt: (docSnap.data().updatedAt as Timestamp)?.toDate(),
+      } as Product;
+    } else {
+      console.log("No such product document!");
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching product by ID: ", error);
+    return null;
+  }
+};
+
+// Add a new product
+export const addProduct = async (productData: ProductFormData): Promise<string | null> => {
+  try {
+    const docRef = await addDoc(productsCollectionRef, {
+      ...productData,
+      createdAt: Timestamp.now(), // Use Firestore Timestamp
+      updatedAt: Timestamp.now(), // Use Firestore Timestamp
+    });
+    console.log("Product added with ID: ", docRef.id);
+    return docRef.id; // Return the new document ID
+  } catch (error) {
+    console.error("Error adding product: ", error);
+    return null;
+  }
+};
+
+// Update an existing product
+export const updateProduct = async (id: string, productData: Partial<ProductFormData>): Promise<boolean> => {
+  try {
+    const docRef = doc(db, 'products', id);
+    await updateDoc(docRef, {
+      ...productData,
+      updatedAt: Timestamp.now(), // Update the timestamp
+    });
+    console.log("Product updated with ID: ", id);
+    return true;
+  } catch (error) {
+    console.error("Error updating product: ", error);
+    return false;
+  }
+};
+
+// Delete a product
+export const deleteProduct = async (id: string): Promise<boolean> => {
+  try {
+    const docRef = doc(db, 'products', id);
+    await deleteDoc(docRef);
+    console.log("Product deleted with ID: ", id);
+    return true;
+  } catch (error) {
+    console.error("Error deleting product: ", error);
+    return false;
+  }
+};
+
+
+// --- Order Functions ---
+
+// Add a new order
+export const addOrder = async (orderData: Omit<Order, 'id' | 'createdAt'>): Promise<string | null> => {
+  try {
+    // Make sure items are plain objects if they contain custom class instances
+    const sanitizedItems = orderData.items.map(item => ({ ...item }));
+
+    const docRef = await addDoc(ordersCollectionRef, {
+      ...orderData,
+      items: sanitizedItems, // Use sanitized items
+      createdAt: Timestamp.now(), // Use Firestore Timestamp for order creation time
+      status: 'confirmed', // Set initial status
+    });
+    console.log("Order added with ID: ", docRef.id);
+    return docRef.id; // Return the new order ID
+  } catch (error) {
+    console.error("Error adding order: ", error);
+    return null;
+  }
+};
+
+
+export { db }; // Export db if needed elsewhere
+export default app; // Export app if needed elsewhere

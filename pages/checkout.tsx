@@ -4,6 +4,7 @@ import { useCart } from '@/context/CartContext';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { CustomerInfo } from '@/lib/types';
+import { addOrder } from '@/lib/firebase';
 
 export default function CheckoutPage() {
   const { items, total, clearCart } = useCart();
@@ -26,28 +27,41 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (items.length === 0) return;
+
     setLoading(true);
 
     try {
-      // Simulate order processing
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // In a real app, you would save the order to Firebase here
-      const order = {
-        items,
+      // Prepare order data
+      const orderData = {
+        items: items.map(item => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          image: item.image,
+          quantity: item.quantity,
+        })),
         customerInfo,
         total: total * 1.08, // Include tax
         status: 'confirmed' as const,
-        createdAt: new Date(),
       };
 
-      console.log('Order created:', order);
-      
-      // Clear cart and redirect to confirmation
-      clearCart();
-      router.push('/confirmation');
+      // Save the order to Firestore
+      const orderId = await addOrder(orderData);
+
+      if (orderId) {
+        console.log('Order created with ID:', orderId);
+        // Clear cart and redirect to confirmation
+        clearCart();
+        router.push(`/confirmation?orderId=${orderId}`);
+      } else {
+        throw new Error("Failed to save order to database.");
+      }
+
     } catch (error) {
       console.error('Order failed:', error);
+      // TODO: Show an error message to the user (e.g., using react-hot-toast)
+      alert('There was an error processing your order. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -70,6 +84,12 @@ export default function CheckoutPage() {
       </div>
     );
   }
+
+  const isFormValid = customerInfo.name && 
+                     customerInfo.email && 
+                     customerInfo.address && 
+                     customerInfo.city && 
+                     customerInfo.postalCode;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -199,7 +219,7 @@ export default function CheckoutPage() {
               onClick={handleSubmit}
               loading={loading}
               className="w-full mt-6"
-              disabled={!customerInfo.name || !customerInfo.email || !customerInfo.address || !customerInfo.city || !customerInfo.postalCode}
+              disabled={!isFormValid || loading}
             >
               {loading ? 'Processing...' : 'Place Order'}
             </Button>
