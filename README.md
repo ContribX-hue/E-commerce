@@ -5,6 +5,7 @@ A minimal viable e-commerce web application built with Next.js, TypeScript, Tail
 ## Features
 
 ### Customer Features
+
 - 🏠 **Home Page**: Browse products with search and category filtering
 - 📱 **Responsive Design**: Works seamlessly on mobile, tablet, and desktop
 - 🛒 **Shopping Cart**: Add items, modify quantities, remove items
@@ -12,6 +13,7 @@ A minimal viable e-commerce web application built with Next.js, TypeScript, Tail
 - ✅ **Order Confirmation**: Success page with order tracking information
 
 ### Admin Features
+
 - 👨‍💼 **Admin Dashboard**: Manage products with CRUD operations
 - ➕ **Add Products**: Create new products with images and details
 - ✏️ **Edit Products**: Update existing product information
@@ -19,6 +21,7 @@ A minimal viable e-commerce web application built with Next.js, TypeScript, Tail
 - 📊 **Product Overview**: View all products in a table format
 
 ### Technical Features
+
 - 🔄 **State Management**: Global cart state using React Context
 - 🎨 **Modern UI**: Clean, minimal design with Tailwind CSS
 - 🔥 **Firebase Ready**: Configured for Firestore integration
@@ -44,12 +47,14 @@ A minimal viable e-commerce web application built with Next.js, TypeScript, Tail
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd zentro
    ```
 
 2. **Install dependencies**
+
    ```bash
    npm install
    ```
@@ -59,15 +64,29 @@ A minimal viable e-commerce web application built with Next.js, TypeScript, Tail
    cp .env.local.example .env.local
    ```
 
+### AI model configuration
+
+This project includes a small, optional helper to centralize which LLM/model is used by server-side code.
+
+- DEFAULT_AI_MODEL: Set this environment variable to the model you want the server to use by default. To enable Claude Sonnet 3.5 for all clients, set:
+
+```env
+DEFAULT_AI_MODEL=claude-sonnet-3.5
+```
+
+- ANTHROPIC_API_KEY: (Optional) If you call Anthropic directly from server-side code, set your API key in the environment. Do not commit secrets to the repository.
+
+An example helper is available at `lib/ai.ts` which reads `DEFAULT_AI_MODEL` and exposes a minimal `callAnthropic` function for server-side usage.
+
 4. **Configure Firebase (Optional)**
-   
+
    If you want to use Firebase Firestore instead of mock data:
-   
+
    - Create a Firebase project at https://console.firebase.google.com
    - Enable Firestore Database
    - Get your Firebase configuration
    - Update `.env.local` with your Firebase credentials:
-   
+
    ```env
    NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_domain
@@ -78,6 +97,7 @@ A minimal viable e-commerce web application built with Next.js, TypeScript, Tail
    ```
 
 5. **Run the development server**
+
    ```bash
    npm run dev
    ```
@@ -182,12 +202,14 @@ zentro/
 
 1. **Push to GitHub**: Push your code to a GitHub repository
 
-2. **Connect to Vercel**: 
+2. **Connect to Vercel**:
+
    - Go to [Vercel](https://vercel.com)
    - Import your GitHub repository
    - Configure environment variables in Vercel dashboard
 
 3. **Environment Variables**: Add the following to your Vercel project:
+
    ```
    NEXT_PUBLIC_FIREBASE_API_KEY
    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN

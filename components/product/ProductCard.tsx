@@ -1,9 +1,9 @@
-import React from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { Product } from '@/lib/types';
-import { useCart } from '@/context/CartContext';
-import Button from '@/components/ui/Button';
+import React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Product } from "@/lib/types";
+import { useCart } from "@/context/CartContext";
+import Button from "@/components/ui/Button";
 
 interface ProductCardProps {
   product: Product;
@@ -20,7 +20,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <div className="product-card">
       <Link href={`/product/₹{product.id}`}>
-        <div className="aspect-square relative overflow-hidden cursor-pointer">
+        <div className="aspect-square relative overflow-hidden cursor-pointer bg-gradient-to-b from-gray-800 to-gray-900">
           <Image
             src={product.image}
             alt={product.name}
@@ -34,33 +34,33 @@ export default function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
       </Link>
-      
+
       <div className="p-4">
         <Link href={`/product/${product.id}`}>
           <h3 className="font-semibold text-lg mb-2 hover:text-primary-600 transition-colors cursor-pointer">
             {product.name}
           </h3>
         </Link>
-        
-        <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+
+        <p className="text-gray-300 text-sm mb-3 line-clamp-2">
           {product.description}
         </p>
-        
+
         <div className="flex items-center justify-between mb-3">
-          <span className="text-2xl font-bold text-gray-900">
+          <span className="text-2xl font-bold text-gray-100">
             ₹{product.price.toFixed(2)}
           </span>
-          <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">
+          <span className="text-sm text-gray-200 bg-gray-700 px-2 py-1 rounded">
             {product.category}
           </span>
         </div>
-        
+
         <Button
           onClick={handleAddToCart}
           disabled={!product.inStock}
           className="w-full"
         >
-          {product.inStock ? 'Add to Cart' : 'Out of Stock'}
+          {product.inStock ? "Add to Cart" : "Out of Stock"}
         </Button>
       </div>
     </div>

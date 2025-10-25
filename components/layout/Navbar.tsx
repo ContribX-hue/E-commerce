@@ -1,33 +1,31 @@
-import React from 'react';
-import Link from 'next/link';
-import { useCart } from '@/context/CartContext';
+import React from "react";
+import Link from "next/link";
+import { useCart } from "@/context/CartContext";
 
 export default function Navbar() {
   const { itemCount } = useCart();
 
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-200">
+    <nav className="bg-gray-900 shadow-sm border-b border-gray-700">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center">
-            <div className="text-2xl font-bold text-primary-600">
-              Zentro
-            </div>
+            <div className="text-2xl font-bold text-primary-600">Zentro</div>
           </Link>
 
           {/* Navigation Links */}
           <div className="flex items-center space-x-8">
             <Link
               href="/"
-              className="text-gray-700 hover:text-primary-600 transition-colors duration-200"
+              className="text-gray-200 hover:text-primary-400 transition-colors duration-200"
             >
               Home
             </Link>
-            
+
             <Link
               href="/cart"
-              className="relative flex items-center text-gray-700 hover:text-primary-600 transition-colors duration-200"
+              className="relative flex items-center text-gray-200 hover:text-primary-400 transition-colors duration-200"
             >
               <svg
                 className="w-6 h-6 mr-1"
@@ -52,7 +50,7 @@ export default function Navbar() {
 
             <Link
               href="/admin"
-              className="text-gray-700 hover:text-primary-600 transition-colors duration-200"
+              className="text-gray-200 hover:text-primary-400 transition-colors duration-200"
             >
               Admin
             </Link>
