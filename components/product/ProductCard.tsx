@@ -36,7 +36,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       </Link>
       
       <div className="p-4">
-        <Link href={`/product/${product.id}`}>
+        <Link href={`/product/₹{product.id}`}>
           <h3 className="font-semibold text-lg mb-2 hover:text-primary-600 transition-colors cursor-pointer">
             {product.name}
           </h3>
