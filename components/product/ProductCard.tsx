@@ -19,12 +19,13 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <div className="product-card">
-      <Link href={`/product/₹{product.id}`}>
+      <Link href={`/product/${product.id}`}>
         <div className="aspect-square relative overflow-hidden cursor-pointer">
           <Image
             src={product.image}
             alt={product.name}
             fill
+            sizes="100vw"
             className="object-cover hover:scale-105 transition-transform duration-200"
           />
           {!product.inStock && (

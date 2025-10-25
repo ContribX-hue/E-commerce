@@ -9,13 +9,14 @@ import {
   doc,
   updateDoc,
   deleteDoc,
-  Timestamp, // Import Timestamp
-  query,     // Import query
-  where      // Import where (if needed later for filtering)
+  Timestamp,
+  query,
+  where,
+  limit
 } from 'firebase/firestore';
-import { Product, Order, ProductFormData, CustomerInfo } from '@/lib/types'; // Assuming types.ts is correct
+import { Product, Order, ProductFormData, CustomerInfo } from '@/lib/types';
 
-// Your web app's Firebase configuration (should be loaded securely in real apps)
+// Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -42,14 +43,13 @@ export const fetchProducts = async (): Promise<Product[]> => {
     const products = querySnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
-      // Convert Timestamps back to Date objects if needed, or handle in component
       createdAt: (doc.data().createdAt as Timestamp)?.toDate(),
       updatedAt: (doc.data().updatedAt as Timestamp)?.toDate(),
     })) as Product[];
     return products;
   } catch (error) {
     console.error("Error fetching products: ", error);
-    return []; // Return empty array on error
+    return [];
   }
 };
 
@@ -63,7 +63,6 @@ export const fetchProductById = async (id: string): Promise<Product | null> => {
       return {
         id: docSnap.id,
         ...docSnap.data(),
-        // Convert Timestamps back to Date objects if needed
         createdAt: (docSnap.data().createdAt as Timestamp)?.toDate(),
         updatedAt: (docSnap.data().updatedAt as Timestamp)?.toDate(),
       } as Product;
@@ -82,11 +81,11 @@ export const addProduct = async (productData: ProductFormData): Promise<string |
   try {
     const docRef = await addDoc(productsCollectionRef, {
       ...productData,
-      createdAt: Timestamp.now(), // Use Firestore Timestamp
-      updatedAt: Timestamp.now(), // Use Firestore Timestamp
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
     console.log("Product added with ID: ", docRef.id);
-    return docRef.id; // Return the new document ID
+    return docRef.id;
   } catch (error) {
     console.error("Error adding product: ", error);
     return null;
@@ -99,7 +98,7 @@ export const updateProduct = async (id: string, productData: Partial<ProductForm
     const docRef = doc(db, 'products', id);
     await updateDoc(docRef, {
       ...productData,
-      updatedAt: Timestamp.now(), // Update the timestamp
+      updatedAt: Timestamp.now(),
     });
     console.log("Product updated with ID: ", id);
     return true;
@@ -122,6 +121,37 @@ export const deleteProduct = async (id: string): Promise<boolean> => {
   }
 };
 
+// Fetch related products by category, excluding the current product ID
+export const fetchRelatedProducts = async (category: string, currentProductId: string, count: number = 4): Promise<Product[]> => {
+  if (!productsCollectionRef) {
+    console.error("Firestore not initialized for fetchRelatedProducts");
+    return [];
+  }
+  try {
+    // Query for products in the same category
+    const q = query(
+      productsCollectionRef,
+      where("category", "==", category),
+      limit(count + 1) // Fetch a bit more to ensure we can exclude the current one
+    );
+    const querySnapshot = await getDocs(q);
+
+    const relatedProducts = querySnapshot.docs
+      .map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        createdAt: (doc.data().createdAt as Timestamp)?.toDate(),
+        updatedAt: (doc.data().updatedAt as Timestamp)?.toDate(),
+      }))
+      .filter(product => product.id !== currentProductId) // Exclude the current product
+      .slice(0, count) as Product[]; // Limit to the desired count
+
+    return relatedProducts;
+  } catch (error) {
+    console.error("Error fetching related products: ", error);
+    return [];
+  }
+};
 
 // --- Order Functions ---
 
@@ -133,18 +163,17 @@ export const addOrder = async (orderData: Omit<Order, 'id' | 'createdAt'>): Prom
 
     const docRef = await addDoc(ordersCollectionRef, {
       ...orderData,
-      items: sanitizedItems, // Use sanitized items
-      createdAt: Timestamp.now(), // Use Firestore Timestamp for order creation time
-      status: 'confirmed', // Set initial status
+      items: sanitizedItems,
+      createdAt: Timestamp.now(),
+      status: 'confirmed',
     });
     console.log("Order added with ID: ", docRef.id);
-    return docRef.id; // Return the new order ID
+    return docRef.id;
   } catch (error) {
     console.error("Error adding order: ", error);
     return null;
   }
 };
 
-
-export { db }; // Export db if needed elsewhere
-export default app; // Export app if needed elsewhere
+export { db };
+export default app;
