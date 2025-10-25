@@ -3,6 +3,7 @@ import { Product, ProductFormData } from '@/lib/types';
 import { mockProducts } from '@/lib/firebase';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import { formatCurrency } from '@/lib/currency';
 
 export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>(mockProducts);
@@ -234,7 +235,7 @@ export default function AdminPage() {
                     {product.category}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    ${product.price.toFixed(2)}
+                    {formatCurrency(product.price)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${

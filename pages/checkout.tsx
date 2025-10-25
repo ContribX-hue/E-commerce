@@ -4,6 +4,7 @@ import { useCart } from '@/context/CartContext';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { CustomerInfo } from '@/lib/types';
+import { formatCurrency } from '@/lib/currency';
 
 export default function CheckoutPage() {
   const { items, total, clearCart } = useCart();
@@ -167,7 +168,7 @@ export default function CheckoutPage() {
                   </div>
                   
                   <p className="font-medium text-gray-900">
-                    ${(item.price * item.quantity).toFixed(2)}
+                    {formatCurrency(item.price * item.quantity)}
                   </p>
                 </div>
               ))}
@@ -177,7 +178,7 @@ export default function CheckoutPage() {
             <div className="border-t pt-4 space-y-2">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span>${total.toFixed(2)}</span>
+                <span>{formatCurrency(total)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
@@ -185,12 +186,12 @@ export default function CheckoutPage() {
               </div>
               <div className="flex justify-between">
                 <span>Tax (8%)</span>
-                <span>${(total * 0.08).toFixed(2)}</span>
+                <span>{formatCurrency(total * 0.08)}</span>
               </div>
               <div className="border-t pt-2">
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span>${(total * 1.08).toFixed(2)}</span>
+                  <span>{formatCurrency(total * 1.08)}</span>
                 </div>
               </div>
             </div>

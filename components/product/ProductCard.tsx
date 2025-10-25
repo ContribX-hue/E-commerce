@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Product } from '@/lib/types';
 import { useCart } from '@/context/CartContext';
 import Button from '@/components/ui/Button';
+import { formatCurrency } from '@/lib/currency';
 
 interface ProductCardProps {
   product: Product;
@@ -19,7 +20,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <div className="product-card">
-      <Link href={`/product/₹{product.id}`}>
+      <Link href={`/product/${product.id}`}>
         <div className="aspect-square relative overflow-hidden cursor-pointer">
           <Image
             src={product.image}
@@ -36,7 +37,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       </Link>
       
       <div className="p-4">
-        <Link href={`/product/₹{product.id}`}>
+        <Link href={`/product/${product.id}`}>
           <h3 className="font-semibold text-lg mb-2 hover:text-primary-600 transition-colors cursor-pointer">
             {product.name}
           </h3>
@@ -48,7 +49,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         
         <div className="flex items-center justify-between mb-3">
           <span className="text-2xl font-bold text-gray-900">
-            ₹{product.price.toFixed(2)}
+            {formatCurrency(product.price)}
           </span>
           <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">
             {product.category}

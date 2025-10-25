@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
 import Button from '@/components/ui/Button';
+import { formatCurrency } from '@/lib/currency';
 
 export default function CartPage() {
   const { items, total, updateQuantity, removeItem } = useCart();
@@ -65,7 +66,7 @@ export default function CartPage() {
                       </h3>
                     </Link>
                     <p className="text-gray-600 text-sm mb-2">{item.category}</p>
-                    <p className="font-bold text-lg">${item.price.toFixed(2)}</p>
+                    <p className="font-bold text-lg">{formatCurrency(item.price)}</p>
                   </div>
                   
                   <div className="flex items-center space-x-3">
@@ -105,7 +106,7 @@ export default function CartPage() {
                   
                   <div className="text-right">
                     <p className="font-bold text-lg">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      {formatCurrency(item.price * item.quantity)}
                     </p>
                   </div>
                 </div>
@@ -122,7 +123,7 @@ export default function CartPage() {
             <div className="space-y-3 mb-6">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span>${total.toFixed(2)}</span>
+                <span>{formatCurrency(total)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
@@ -130,12 +131,12 @@ export default function CartPage() {
               </div>
               <div className="flex justify-between">
                 <span>Tax</span>
-                <span>${(total * 0.08).toFixed(2)}</span>
+                <span>{formatCurrency(total * 0.08)}</span>
               </div>
               <div className="border-t pt-3">
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span>${(total * 1.08).toFixed(2)}</span>
+                  <span>{formatCurrency(total * 1.08)}</span>
                 </div>
               </div>
             </div>

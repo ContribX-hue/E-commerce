@@ -6,6 +6,7 @@ import { Product } from '@/lib/types';
 import { mockProducts } from '@/lib/firebase';
 import { useCart } from '@/context/CartContext';
 import Button from '@/components/ui/Button';
+import { formatCurrency } from '@/lib/currency';
 
 interface ProductPageProps {
   product: Product;
@@ -92,7 +93,7 @@ export default function ProductPage({ product }: ProductPageProps) {
           
           <div className="mb-6">
             <p className="text-4xl font-bold text-gray-900">
-              ${product.price.toFixed(2)}
+              {formatCurrency(product.price)}
             </p>
           </div>
           
